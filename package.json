@@ -1,0 +1,13 @@
+{
+  "name": "monopoly-accounting-system",
+  "version": "1.0.0",
+  "description": "大富翁游戏电子算账系统",
+  "main": "index.html",
+  "scripts": {
+    "start": "python -m http.server 8000",
+    "test": "echo \"Error: no test specified\" && exit 1"
+  },
+  "keywords": ["monopoly", "accounting", "game"],
+  "author": "",
+  "license": "ISC"
+}

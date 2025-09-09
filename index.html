@@ -1,0 +1,280 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>大富翁电子算账系统</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Font Awesome -->
+    <link href="https://cdn.jsdelivr.net/npm/font-awesome@4.7.0/css/font-awesome.min.css" rel="stylesheet">
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.8/dist/chart.umd.min.js"></script>
+    <script>
+        // 配置Tailwind自定义主题
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        primary: '#4F46E5', // 主色调：深紫色
+                        secondary: '#10B981', // 辅助色：绿色
+                        accent: '#F59E0B', // 强调色：橙色
+                        dark: '#1F2937', // 深色
+                        light: '#F3F4F6', // 浅色
+                    },
+                    fontFamily: {
+                        sans: ['Inter', 'system-ui', 'sans-serif'],
+                    },
+                }
+            }
+        }
+    </script>
+    <style type="text/tailwindcss">
+        @layer utilities {
+            .content-auto {
+                content-visibility: auto;
+            }
+            .glass-effect {
+                backdrop-filter: blur(8px);
+                background-color: rgba(255, 255, 255, 0.7);
+            }
+            .card-shadow {
+                box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
+            }
+            .transition-all-300 {
+                transition: all 300ms ease-in-out;
+            }
+        }
+    </style>
+</head>
+<body class="min-h-screen bg-gradient-to-br from-indigo-50 via-purple-50 to-pink-50">
+    <!-- 页面顶部导航 -->
+    <header class="sticky top-0 z-50 glass-effect border-b border-gray-200">
+        <div class="container mx-auto px-4 py-3 flex justify-between items-center">
+            <div class="flex items-center space-x-2">
+                <i class="fa fa-money text-primary text-2xl"></i>
+                <h1 class="text-[clamp(1.25rem,3vw,1.75rem)] font-bold text-dark">大富翁电子算账系统</h1>
+            </div>
+            <div class="flex items-center space-x-4">
+                <button id="theme-toggle" class="p-2 rounded-full hover:bg-gray-200 transition-all-300">
+                    <i class="fa fa-moon-o text-dark"></i>
+                </button>
+                <button id="help-button" class="p-2 rounded-full hover:bg-gray-200 transition-all-300">
+                    <i class="fa fa-question-circle text-dark"></i>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <main class="container mx-auto px-4 py-8">
+        <!-- 玩家设置界面 -->
+        <section id="player-setup" class="max-w-3xl mx-auto bg-white rounded-2xl p-6 card-shadow mb-8">
+            <h2 class="text-[clamp(1.1rem,2vw,1.5rem)] font-bold text-dark mb-6 text-center">玩家设置</h2>
+            
+            <div class="mb-6">
+                <label for="player-count" class="block text-sm font-medium text-gray-700 mb-2">选择玩家数量 (2-8名)</label>
+                <div class="relative">
+                    <select id="player-count" class="block w-full pl-10 pr-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary/50 focus:border-primary transition-all-300">
+                        <option value="2">2名玩家</option>
+                        <option value="3">3名玩家</option>
+                        <option value="4">4名玩家</option>
+                        <option value="5">5名玩家</option>
+                        <option value="6">6名玩家</option>
+                        <option value="7">7名玩家</option>
+                        <option value="8">8名玩家</option>
+                    </select>
+                    <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+                        <i class="fa fa-users text-gray-400"></i>
+                    </div>
+                </div>
+            </div>
+
+            <div class="mb-6">
+                <label for="initial-money" class="block text-sm font-medium text-gray-700 mb-2">初始金额</label>
+                <div class="relative">
+                    <input type="number" id="initial-money" value="20000000" min="10000" max="100000000" step="10000" class="block w-full pl-10 pr-20 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary/50 focus:border-primary transition-all-300">
+                    <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+                        <i class="fa fa-yen text-gray-400"></i>
+                    </div>
+                    <div class="absolute inset-y-0 right-0 pr-3 flex items-center">
+                        <span class="text-gray-400">(20M)</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 玩家名称输入区域 -->
+            <div id="player-names-container" class="mb-8">
+                <!-- 玩家输入框将通过JavaScript动态生成 -->
+            </div>
+
+            <button id="start-game" class="w-full py-3 bg-primary hover:bg-primary/90 text-white font-semibold rounded-lg transition-all-300 flex items-center justify-center space-x-2">
+                <i class="fa fa-play-circle"></i>
+                <span>开始游戏</span>
+            </button>
+        </section>
+
+        <!-- 游戏界面 (初始隐藏) -->
+        <section id="game-interface" class="hidden">
+            <!-- 玩家资金概览 -->
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mb-8">
+                <div class="bg-white rounded-2xl p-6 card-shadow">
+                    <h2 class="text-[clamp(1.1rem,2vw,1.5rem)] font-bold text-dark mb-6">玩家资金概览</h2>
+                    <div class="overflow-x-auto">
+                        <table class="min-w-full divide-y divide-gray-200">
+                            <thead>
+                                <tr>
+                                    <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">玩家</th>
+                                    <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">资金</th>
+                                    <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">操作</th>
+                                </tr>
+                            </thead>
+                            <tbody id="players-table-body" class="divide-y divide-gray-200">
+                                <!-- 玩家数据将通过JavaScript动态生成 -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- 资金分布图表 -->
+                <div class="bg-white rounded-2xl p-6 card-shadow">
+                    <h2 class="text-[clamp(1.1rem,2vw,1.5rem)] font-bold text-dark mb-6">资金分布</h2>
+                    <div class="h-[300px]">
+                        <canvas id="money-chart"></canvas>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 交易操作 -->
+            <div class="bg-white rounded-2xl p-6 card-shadow mb-8">
+                <h2 class="text-[clamp(1.1rem,2vw,1.5rem)] font-bold text-dark mb-6">交易操作</h2>
+                
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-6">
+                    <div>
+                        <label for="transaction-player" class="block text-sm font-medium text-gray-700 mb-2">选择玩家</label>
+                        <select id="transaction-player" class="block w-full pl-10 pr-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary/50 focus:border-primary transition-all-300">
+                            <!-- 玩家选项将通过JavaScript动态生成 -->
+                        </select>
+                    </div>
+                    <div>
+                        <label for="transaction-type" class="block text-sm font-medium text-gray-700 mb-2">操作类型</label>
+                        <select id="transaction-type" class="block w-full pl-10 pr-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary/50 focus:border-primary transition-all-300">
+                            <option value="deposit">存款</option>
+                            <option value="withdraw">扣款</option>
+                        </select>
+                    </div>
+                    <div class="flex gap-2">
+                        <label for="transaction-amount" class="block text-sm font-medium text-gray-700 mb-2">金额</label>
+                        <div class="flex w-full">
+                            <input type="number" id="transaction-amount" min="1" step="1" class="block w-full pl-10 pr-4 py-3 border border-gray-300 rounded-l-lg focus:ring-2 focus:ring-primary/50 focus:border-primary transition-all-300">
+                            <select id="transaction-unit" class="bg-gray-100 border border-gray-300 border-l-0 rounded-r-lg px-3 py-3 focus:ring-2 focus:ring-primary/50 focus:border-primary transition-all-300">
+                                <option value="1">默认</option>
+                                <option value="1000">K</option>
+                                <option value="1000000">M</option>
+                            </select>
+                        </div>
+                    </div>
+                </div>
+
+                <button id="confirm-transaction" class="w-full py-3 bg-secondary hover:bg-secondary/90 text-white font-semibold rounded-lg transition-all-300 flex items-center justify-center space-x-2">
+                    <i class="fa fa-exchange"></i>
+                    <span>确认交易</span>
+                </button>
+            </div>
+
+            <!-- 交易历史 -->
+            <div class="bg-white rounded-2xl p-6 card-shadow">
+                <div class="flex justify-between items-center mb-6">
+                    <h2 class="text-[clamp(1.1rem,2vw,1.5rem)] font-bold text-dark">交易历史</h2>
+                    <button id="clear-history" class="text-sm text-gray-500 hover:text-primary transition-all-300">
+                        清空历史
+                    </button>
+                </div>
+                <div class="overflow-x-auto">
+                    <table class="min-w-full divide-y divide-gray-200">
+                        <thead>
+                            <tr>
+                                <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">时间</th>
+                                <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">玩家</th>
+                                <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">操作</th>
+                                <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">金额</th>
+                            </tr>
+                        </thead>
+                        <tbody id="transaction-history-body" class="divide-y divide-gray-200">
+                            <!-- 交易历史将通过JavaScript动态生成 -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- 返回设置按钮 -->
+            <div class="mt-8 text-center">
+                <button id="back-to-setup" class="py-2 px-6 border border-primary text-primary hover:bg-primary/5 font-medium rounded-lg transition-all-300">
+                    返回设置
+                </button>
+            </div>
+        </section>
+    </main>
+
+    <footer class="bg-dark text-white py-8 mt-12">
+        <div class="container mx-auto px-4">
+            <div class="flex flex-col md:flex-row justify-between items-center">
+                <div class="mb-4 md:mb-0">
+                    <div class="flex items-center space-x-2 mb-2">
+                        <i class="fa fa-money text-primary text-xl"></i>
+                        <span class="font-bold text-lg">大富翁电子算账系统</span>
+                    </div>
+                    <p class="text-gray-400 text-sm">为您的大富翁游戏提供便捷的电子算账服务</p>
+                </div>
+                <div class="flex space-x-6">
+                    <a href="#" class="text-gray-400 hover:text-white transition-all-300">
+                        <i class="fa fa-github text-xl"></i>
+                    </a>
+                    <a href="#" class="text-gray-400 hover:text-white transition-all-300">
+                        <i class="fa fa-twitter text-xl"></i>
+                    </a>
+                    <a href="#" class="text-gray-400 hover:text-white transition-all-300">
+                        <i class="fa fa-linkedin text-xl"></i>
+                    </a>
+                </div>
+            </div>
+            <div class="mt-6 pt-6 border-t border-gray-800 text-center text-gray-500 text-sm">
+                &copy; 2023 大富翁电子算账系统 版权所有
+            </div>
+        </div>
+    </footer>
+
+    <!-- 帮助模态框 -->
+    <div id="help-modal" class="fixed inset-0 z-50 flex items-center justify-center hidden">
+        <div class="absolute inset-0 bg-black bg-opacity-50" id="help-modal-backdrop"></div>
+        <div class="relative bg-white rounded-2xl p-6 max-w-2xl w-full max-h-[80vh] overflow-y-auto">
+            <div class="flex justify-between items-start mb-4">
+                <h3 class="text-xl font-bold text-dark">使用帮助</h3>
+                <button id="close-help-modal" class="text-gray-500 hover:text-gray-700">
+                    <i class="fa fa-times text-xl"></i>
+                </button>
+            </div>
+            <div class="space-y-4">
+                <div>
+                    <h4 class="font-semibold text-dark mb-2">1. 玩家设置</h4>
+                    <p class="text-gray-700">首先选择参与游戏的玩家数量（2-8名），设置每位玩家的初始资金，然后为每位玩家输入名称。</p>
+                </div>
+                <div>
+                    <h4 class="font-semibold text-dark mb-2">2. 开始游戏</h4>
+                    <p class="text-gray-700">点击"开始游戏"按钮进入游戏界面，系统会为每位玩家创建独立的虚拟银行卡账户。</p>
+                </div>
+                <div>
+                    <h4 class="font-semibold text-dark mb-2">3. 交易操作</h4>
+                    <p class="text-gray-700">在游戏界面中，您可以查看所有玩家的资金状况，并对指定玩家进行存款或扣款操作。</p>
+                </div>
+                <div>
+                    <h4 class="font-semibold text-dark mb-2">4. 交易历史</h4>
+                    <p class="text-gray-700">系统会记录所有交易操作，您可以随时查看历史记录。</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 引入JavaScript -->
+    <script src="script.js"></script>
+</body>
+</html>
